@@ -4,7 +4,7 @@ plugins {
     java
     jacoco
     checkstyle
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
     id("org.jetbrains.compose.html.lowering") version "0.0.2+dev8"
     id("org.springframework.boot") version "4.2.0"
