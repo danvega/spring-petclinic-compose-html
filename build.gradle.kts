@@ -68,7 +68,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     checkstyle("io.spring.javaformat:spring-javaformat-checkstyle:0.0.48")
-    checkstyle("com.puppycrawl.tools:checkstyle:12.3.1")
+    checkstyle("com.puppycrawl.tools:checkstyle:14.5.0")
 }
 
 tasks.withType<JavaCompile>().configureEach {
