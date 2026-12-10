@@ -39,7 +39,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("org.jetbrains.kotlin:kotlin-bom:2.4.21"))
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:2.5.0"))
     // Compose HTML EAP dependencies (equivalent to org.springframework.experimental:spring-compose-html-webmvc)
     implementation("androidx.compose.runtime:runtime:1.12.0")
     implementation("org.jetbrains.compose.html.eap:html-core-eap:0.0.2+dev8")
