@@ -19,6 +19,9 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.context.MessageSource;
+import org.springframework.samples.petclinic.view.Messages;
+import org.springframework.samples.petclinic.view.PetPages;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
@@ -27,9 +30,11 @@ import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.View;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.Valid;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * @author Juergen Hoeller
@@ -44,8 +49,11 @@ class VisitController {
 
 	private final OwnerRepository owners;
 
-	public VisitController(OwnerRepository owners) {
+	private final MessageSource messageSource;
+
+	public VisitController(OwnerRepository owners, MessageSource messageSource) {
 		this.owners = owners;
+		this.messageSource = messageSource;
 	}
 
 	@InitBinder
@@ -58,7 +66,7 @@ class VisitController {
 	 * we always have fresh data - Since we do not use the session scope, make sure that
 	 * Pet object always has an id (Even though id is not part of the form fields)
 	 * @param petId
-	 * @return Pet
+	 * @return Visit
 	 */
 	@ModelAttribute("visit")
 	public Visit loadPetWithVisit(@PathVariable("ownerId") int ownerId, @PathVariable("petId") int petId,
@@ -88,27 +96,31 @@ class VisitController {
 	// Spring MVC calls method loadPetWithVisit(...) before initNewVisitForm is
 	// called
 	@GetMapping("/owners/{ownerId}/pets/{petId}/visits/new")
-	public String initNewVisitForm() {
-		return "pets/createOrUpdateVisitForm";
+	public View initNewVisitForm(@ModelAttribute("owner") Owner owner, @ModelAttribute("pet") Pet pet,
+			@ModelAttribute("visit") Visit visit, @ModelAttribute("minVisitDate") LocalDate minVisitDate) {
+		return PetPages.visitFormView(owner, pet, visit, minVisitDate, null,
+				Messages.forCurrentLocale(this.messageSource));
 	}
 
 	// Spring MVC calls method loadPetWithVisit(...) before processNewVisitForm is
 	// called
 	@PostMapping("/owners/{ownerId}/pets/{petId}/visits/new")
-	public String processNewVisitForm(@ModelAttribute Owner owner, @PathVariable int petId, @Valid Visit visit,
-			BindingResult result, RedirectAttributes redirectAttributes) {
+	public ModelAndView processNewVisitForm(@ModelAttribute("owner") Owner owner, @ModelAttribute("pet") Pet pet,
+			@PathVariable int petId, @Valid Visit visit, BindingResult result,
+			@ModelAttribute("minVisitDate") LocalDate minVisitDate, RedirectAttributes redirectAttributes) {
 		if (visit.getDate() != null && !visit.getDate().isAfter(LocalDate.now())) {
 			result.rejectValue("date", "typeMismatch.visitDate");
 		}
 
 		if (result.hasErrors()) {
-			return "pets/createOrUpdateVisitForm";
+			return new ModelAndView(PetPages.visitFormView(owner, pet, visit, minVisitDate, result,
+					Messages.forCurrentLocale(this.messageSource)));
 		}
 
 		owner.addVisit(petId, visit);
 		this.owners.save(owner);
 		redirectAttributes.addFlashAttribute("message", "Your visit has been booked");
-		return "redirect:/owners/{ownerId}";
+		return new ModelAndView("redirect:/owners/{ownerId}");
 	}
 
 }

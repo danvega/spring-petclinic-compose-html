@@ -33,6 +33,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.util.List;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -83,12 +84,13 @@ class VetControllerTests {
 
 	@Test
 	void showVetListHtml() throws Exception {
-
 		mockMvc.perform(MockMvcRequestBuilders.get("/vets.html?page=1"))
 			.andExpect(status().isOk())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
 			.andExpect(model().attributeExists("listVets"))
-			.andExpect(view().name("vets/vetList"));
-
+			.andExpect(content().string(containsString("James Carter")))
+			.andExpect(content().string(containsString("Helen Leary")))
+			.andExpect(content().string(containsString("radiology")));
 	}
 
 	@Test

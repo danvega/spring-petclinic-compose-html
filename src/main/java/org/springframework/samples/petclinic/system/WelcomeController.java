@@ -16,15 +16,53 @@
 
 package org.springframework.samples.petclinic.system;
 
+import java.util.List;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.MessageSource;
+import org.springframework.samples.petclinic.owner.Owner;
+import org.springframework.samples.petclinic.owner.OwnerRepository;
+import org.springframework.samples.petclinic.vet.VetRepository;
+import org.springframework.samples.petclinic.view.ClinicStats;
+import org.springframework.samples.petclinic.view.Messages;
+import org.springframework.samples.petclinic.view.WelcomePage;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.servlet.View;
 
 @Controller
 class WelcomeController {
 
+	private final MessageSource messageSource;
+
+	private final ObjectProvider<OwnerRepository> ownerRepositoryProvider;
+
+	private final ObjectProvider<VetRepository> vetRepositoryProvider;
+
+	public WelcomeController(MessageSource messageSource, ObjectProvider<OwnerRepository> ownerRepositoryProvider,
+			ObjectProvider<VetRepository> vetRepositoryProvider) {
+		this.messageSource = messageSource;
+		this.ownerRepositoryProvider = ownerRepositoryProvider;
+		this.vetRepositoryProvider = vetRepositoryProvider;
+	}
+
 	@GetMapping("/")
-	public String welcome() {
-		return "welcome";
+	public View welcome() {
+		long ownerCount = 0;
+		long petCount = 0;
+		OwnerRepository ownerRepository = this.ownerRepositoryProvider.getIfAvailable();
+		if (ownerRepository != null) {
+			List<Owner> owners = ownerRepository.findAll();
+			ownerCount = owners.size();
+			petCount = owners.stream().mapToLong(owner -> owner.getPets().size()).sum();
+		}
+		long vetCount = 0;
+		VetRepository vetRepository = this.vetRepositoryProvider.getIfAvailable();
+		if (vetRepository != null) {
+			vetCount = vetRepository.findAll().size();
+		}
+		ClinicStats stats = new ClinicStats(ownerCount, petCount, vetCount);
+		return WelcomePage.welcomeView(stats, Messages.forCurrentLocale(this.messageSource));
 	}
 
 }

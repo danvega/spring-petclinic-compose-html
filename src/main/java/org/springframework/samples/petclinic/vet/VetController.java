@@ -17,14 +17,18 @@ package org.springframework.samples.petclinic.vet;
 
 import java.util.List;
 
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.samples.petclinic.view.Messages;
+import org.springframework.samples.petclinic.view.VetPages;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -38,28 +42,32 @@ class VetController {
 
 	private final VetRepository vetRepository;
 
-	public VetController(VetRepository vetRepository) {
+	private final MessageSource messageSource;
+
+	public VetController(VetRepository vetRepository, MessageSource messageSource) {
 		this.vetRepository = vetRepository;
+		this.messageSource = messageSource;
 	}
 
 	@GetMapping("/vets.html")
-	public String showVetList(@RequestParam(defaultValue = "1") int page, Model model,
+	public ModelAndView showVetList(@RequestParam(defaultValue = "1") int page, Model model,
 			RedirectAttributes redirectAttributes) {
 		Page<Vet> paginated = findPaginated(page);
 		if (page < 1 || page > Math.max(paginated.getTotalPages(), 1)) {
 			redirectAttributes.addAttribute("page", 1);
-			return "redirect:/vets.html";
+			return new ModelAndView("redirect:/vets.html");
 		}
 		return addPaginationModel(page, paginated, model);
 	}
 
-	private String addPaginationModel(int page, Page<Vet> paginated, Model model) {
+	private ModelAndView addPaginationModel(int page, Page<Vet> paginated, Model model) {
 		List<Vet> listVets = paginated.getContent();
 		model.addAttribute("currentPage", page);
 		model.addAttribute("totalPages", paginated.getTotalPages());
 		model.addAttribute("totalItems", paginated.getTotalElements());
 		model.addAttribute("listVets", listVets);
-		return "vets/vetList";
+		return new ModelAndView(VetPages.vetListView(listVets, page, paginated.getTotalPages(),
+				paginated.getTotalElements(), Messages.forCurrentLocale(this.messageSource)));
 	}
 
 	private Page<Vet> findPaginated(int page) {

@@ -24,6 +24,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -33,6 +34,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -98,7 +100,9 @@ class OwnerControllerTests {
 
 		given(this.owners.findById(TEST_OWNER_ID)).willReturn(Optional.of(george));
 		Visit visit = new Visit();
+		visit.setId(1);
 		visit.setDate(LocalDate.now());
+		visit.setDescription("Checkup");
 		george.getPet("Max").getVisits().add(visit);
 
 	}
@@ -107,8 +111,9 @@ class OwnerControllerTests {
 	void initCreationForm() throws Exception {
 		mockMvc.perform(get("/owners/new"))
 			.andExpect(status().isOk())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
 			.andExpect(model().attributeExists("owner"))
-			.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+			.andExpect(content().string(containsString("id=\"add-owner-form\"")));
 	}
 
 	@Test
@@ -130,7 +135,7 @@ class OwnerControllerTests {
 			.andExpect(model().attributeHasErrors("owner"))
 			.andExpect(model().attributeHasFieldErrors("owner", "address"))
 			.andExpect(model().attributeHasFieldErrors("owner", "telephone"))
-			.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+			.andExpect(content().string(containsString("id=\"add-owner-form\"")));
 	}
 
 	@Test
@@ -145,7 +150,7 @@ class OwnerControllerTests {
 			.andExpect(model().attributeHasErrors("owner"))
 			.andExpect(model().attributeHasFieldErrors("owner", "city"))
 			.andExpect(model().attributeHasFieldErrorCode("owner", "city", "Size"))
-			.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+			.andExpect(content().string(containsString("id=\"add-owner-form\"")));
 	}
 
 	@Test
@@ -160,7 +165,7 @@ class OwnerControllerTests {
 			.andExpect(model().attributeHasErrors("owner"))
 			.andExpect(model().attributeHasFieldErrors("owner", "address"))
 			.andExpect(model().attributeHasFieldErrorCode("owner", "address", "Size"))
-			.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+			.andExpect(content().string(containsString("id=\"add-owner-form\"")));
 	}
 
 	@Test
@@ -168,14 +173,17 @@ class OwnerControllerTests {
 		mockMvc.perform(get("/owners/find"))
 			.andExpect(status().isOk())
 			.andExpect(model().attributeExists("owner"))
-			.andExpect(view().name("owners/findOwners"));
+			.andExpect(content().string(containsString("id=\"search-owner-form\"")));
 	}
 
 	@Test
 	void processFindFormSuccess() throws Exception {
 		Page<Owner> tasks = new PageImpl<>(List.of(george(), new Owner()));
 		when(this.owners.findByLastNameStartingWith(anyString(), any(Pageable.class))).thenReturn(tasks);
-		mockMvc.perform(get("/owners?page=1")).andExpect(status().isOk()).andExpect(view().name("owners/ownersList"));
+		mockMvc.perform(get("/owners?page=1"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("id=\"owners\"")))
+			.andExpect(content().string(containsString("George Franklin")));
 	}
 
 	@Test
@@ -217,7 +225,7 @@ class OwnerControllerTests {
 
 		mockMvc.perform(get("/owners?page=1").param("lastName", "   "))
 			.andExpect(status().isOk())
-			.andExpect(view().name("owners/ownersList"));
+			.andExpect(content().string(containsString("id=\"owners\"")));
 
 		verify(this.owners).findByLastNameStartingWith(eq(""), any(Pageable.class));
 	}
@@ -230,7 +238,7 @@ class OwnerControllerTests {
 			.andExpect(status().isOk())
 			.andExpect(model().attributeHasFieldErrors("owner", "lastName"))
 			.andExpect(model().attributeHasFieldErrorCode("owner", "lastName", "notFound"))
-			.andExpect(view().name("owners/findOwners"));
+			.andExpect(content().string(containsString("id=\"search-owner-form\"")));
 
 	}
 
@@ -244,7 +252,8 @@ class OwnerControllerTests {
 			.andExpect(model().attribute("owner", hasProperty("address", is("110 W. Liberty St."))))
 			.andExpect(model().attribute("owner", hasProperty("city", is("Madison"))))
 			.andExpect(model().attribute("owner", hasProperty("telephone", is("6085551023"))))
-			.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+			.andExpect(content().string(containsString("id=\"add-owner-form\"")))
+			.andExpect(content().string(containsString("value=\"George\"")));
 	}
 
 	@Test
@@ -277,7 +286,7 @@ class OwnerControllerTests {
 			.andExpect(model().attributeHasErrors("owner"))
 			.andExpect(model().attributeHasFieldErrors("owner", "address"))
 			.andExpect(model().attributeHasFieldErrors("owner", "telephone"))
-			.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+			.andExpect(content().string(containsString("id=\"add-owner-form\"")));
 	}
 
 	@Test
@@ -292,7 +301,8 @@ class OwnerControllerTests {
 			.andExpect(model().attribute("owner", hasProperty("pets", not(empty()))))
 			.andExpect(model().attribute("owner",
 					hasProperty("pets", hasItem(hasProperty("visits", hasSize(greaterThan(0)))))))
-			.andExpect(view().name("owners/ownerDetails"));
+			.andExpect(content().string(containsString("George Franklin")))
+			.andExpect(content().string(containsString("Max")));
 	}
 
 	@Test

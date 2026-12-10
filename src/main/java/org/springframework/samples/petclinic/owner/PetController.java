@@ -20,7 +20,10 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
 
+import org.springframework.context.MessageSource;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.samples.petclinic.view.Messages;
+import org.springframework.samples.petclinic.view.PetPages;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.util.Assert;
@@ -33,10 +36,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.View;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.Valid;
-
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * @author Juergen Hoeller
@@ -48,15 +52,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/owners/{ownerId}")
 class PetController {
 
-	private static final String VIEWS_PETS_CREATE_OR_UPDATE_FORM = "pets/createOrUpdatePetForm";
-
 	private final OwnerRepository owners;
 
 	private final PetTypeRepository types;
 
-	public PetController(OwnerRepository owners, PetTypeRepository types) {
+	private final MessageSource messageSource;
+
+	public PetController(OwnerRepository owners, PetTypeRepository types, MessageSource messageSource) {
 		this.owners = owners;
 		this.types = types;
+		this.messageSource = messageSource;
 	}
 
 	@ModelAttribute("types")
@@ -98,15 +103,15 @@ class PetController {
 	}
 
 	@GetMapping("/pets/new")
-	public String initCreationForm(Owner owner, ModelMap model) {
+	public View initCreationForm(Owner owner, @ModelAttribute("types") Collection<PetType> petTypes, ModelMap model) {
 		Pet pet = new Pet();
 		owner.addPet(pet);
-		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+		return PetPages.petFormView(owner, pet, petTypes, null, Messages.forCurrentLocale(this.messageSource));
 	}
 
 	@PostMapping("/pets/new")
-	public String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,
-			RedirectAttributes redirectAttributes) {
+	public ModelAndView processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,
+			@ModelAttribute("types") Collection<PetType> petTypes, RedirectAttributes redirectAttributes) {
 
 		if (StringUtils.hasText(pet.getName()) && pet.isNew() && owner.getPet(pet.getName(), true) != null) {
 			result.rejectValue("name", "duplicate", "already exists");
@@ -118,7 +123,8 @@ class PetController {
 		}
 
 		if (result.hasErrors()) {
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+			return new ModelAndView(PetPages.petFormView(owner, pet, petTypes, result,
+					Messages.forCurrentLocale(this.messageSource)));
 		}
 
 		try {
@@ -130,20 +136,21 @@ class PetController {
 				throw ex;
 			}
 			result.rejectValue("name", "duplicate", "already exists");
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+			return new ModelAndView(PetPages.petFormView(owner, pet, petTypes, result,
+					Messages.forCurrentLocale(this.messageSource)));
 		}
 		redirectAttributes.addFlashAttribute("message", "New Pet has been Added");
-		return "redirect:/owners/{ownerId}";
+		return new ModelAndView("redirect:/owners/{ownerId}");
 	}
 
 	@GetMapping("/pets/{petId}/edit")
-	public String initUpdateForm() {
-		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+	public View initUpdateForm(Owner owner, Pet pet, @ModelAttribute("types") Collection<PetType> petTypes) {
+		return PetPages.petFormView(owner, pet, petTypes, null, Messages.forCurrentLocale(this.messageSource));
 	}
 
 	@PostMapping("/pets/{petId}/edit")
-	public String processUpdateForm(Owner owner, @Valid Pet pet, BindingResult result,
-			RedirectAttributes redirectAttributes) {
+	public ModelAndView processUpdateForm(Owner owner, @Valid Pet pet, BindingResult result,
+			@ModelAttribute("types") Collection<PetType> petTypes, RedirectAttributes redirectAttributes) {
 
 		String petName = pet.getName();
 
@@ -161,7 +168,8 @@ class PetController {
 		}
 
 		if (result.hasErrors()) {
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+			return new ModelAndView(PetPages.petFormView(owner, pet, petTypes, result,
+					Messages.forCurrentLocale(this.messageSource)));
 		}
 
 		try {
@@ -172,10 +180,11 @@ class PetController {
 				throw ex;
 			}
 			result.rejectValue("name", "duplicate", "already exists");
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+			return new ModelAndView(PetPages.petFormView(owner, pet, petTypes, result,
+					Messages.forCurrentLocale(this.messageSource)));
 		}
 		redirectAttributes.addFlashAttribute("message", "Pet details has been edited");
-		return "redirect:/owners/{ownerId}";
+		return new ModelAndView("redirect:/owners/{ownerId}");
 	}
 
 	/**

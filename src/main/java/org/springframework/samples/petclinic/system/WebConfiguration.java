@@ -16,23 +16,23 @@
 
 package org.springframework.samples.petclinic.system;
 
+import java.util.Locale;
+
+import org.springframework.boot.webmvc.autoconfigure.error.ErrorViewResolver;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.samples.petclinic.view.ErrorPages;
+import org.springframework.samples.petclinic.view.Messages;
 import org.springframework.web.servlet.LocaleResolver;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 
-import java.util.Locale;
-
 /**
- * Configures internationalization (i18n) support for the application.
- *
- * <p>
- * Handles loading language-specific messages, tracking the user's language, and allowing
- * language changes via the URL parameter (e.g., <code>?lang=de</code>).
- * </p>
+ * Configures internationalization (i18n) and Compose HTML error page rendering for the application.
  *
  * @author Anuj Ashok Potdar
  */
@@ -60,6 +60,19 @@ public class WebConfiguration implements WebMvcConfigurer {
 		LocaleChangeInterceptor interceptor = new LocaleChangeInterceptor();
 		interceptor.setParamName("lang");
 		registry.addInterceptor(interceptor);
+	}
+
+	/**
+	 * Renders Spring Boot error pages using Compose HTML instead of a template engine.
+	 */
+	@Bean
+	public ErrorViewResolver composeHtmlErrorViewResolver(MessageSource messageSource) {
+		return (request, status, model) -> {
+			Object rawMessage = model.get("message");
+			String message = rawMessage != null ? rawMessage.toString() : null;
+			return new ModelAndView(
+					ErrorPages.errorView(status.value(), message, Messages.forCurrentLocale(messageSource)));
+		};
 	}
 
 }
