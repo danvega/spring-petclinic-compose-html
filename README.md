@@ -1,5 +1,7 @@
 # Spring PetClinic — Compose HTML Edition
 
+[![Spring Software Factory CI](https://github.com/danvega/spring-petclinic-compose-html/actions/workflows/gradle-build.yml/badge.svg)](https://github.com/danvega/spring-petclinic-compose-html/actions/workflows/gradle-build.yml)
+
 A modernized rewrite of [Spring PetClinic](https://github.com/spring-projects/spring-petclinic) replacing Thymeleaf, Bootstrap, and FontAwesome with server-side **Compose HTML** views and a typed CSS design system—while keeping the entire backend (Spring MVC controllers, JPA entities, repositories, validation, i18n, and tests) in **Java**.
 
 Inspired by Sébastien Deleuze's Spring blog post: [Fullstack rendering with Spring and Compose HTML](https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html) and [sdeleuze/spring-compose-html](https://github.com/sdeleuze/spring-compose-html).
@@ -78,10 +80,26 @@ For hot reload while editing views or controllers, run continuous compilation in
 ./gradlew -t classes
 ```
 
-## Running Tests
+## Running Tests & Quality Gates
 
 ```bash
-./gradlew test
+./gradlew check
+```
+
+Every build and pull request runs through the **Spring Software Factory** pipeline ([gradle-build.yml](.github/workflows/gradle-build.yml)):
+
+- **Multi-LTS JDK Verification:** Compiles and tests on both **Java 17** and **Java 21**.
+- **Strict HTML5 Validation:** Sets `COMPOSE_HTML_VALIDATE_STRICTLY=true` during test execution so Compose HTML validates every rendered tag, nesting rule, and attribute.
+- **Code Quality & Formatting:** Enforces Spring JavaFormat (`checkFormat`), `nohttp` Checkstyle rules, Kotlin `-Xjsr305=strict` null-safety interop, and Java deprecation/unchecked compiler warnings.
+- **Full-Stack & Security Tests:** Runs MockMvc controller slices, end-to-end owner/pet/visit CRUD journeys, XSS escaping checks, i18n sync & localization tests, concurrency tests, and custom error page integration tests.
+- **Coverage Gate:** Generates JaCoCo reports and enforces a minimum 75% line coverage threshold across application code.
+- **Executable JAR Smoke Test:** Packages the real `bootJar`, boots it in CI, and verifies `/actuator/health`, HTML routes, `/vets` JSON API, and HTTP 500 error rendering live.
+- **Dependency Hygiene:** Weekly automated Gradle and GitHub Actions updates via Dependabot.
+
+To auto-format Java sources locally:
+
+```bash
+./gradlew format
 ```
 
 ## Credits & License

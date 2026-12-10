@@ -21,6 +21,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.samples.petclinic.view.Messages;
 import org.springframework.samples.petclinic.view.VetPages;
 import org.springframework.stereotype.Controller;
@@ -77,7 +78,7 @@ class VetController {
 		return vetRepository.findAll(pageable);
 	}
 
-	@GetMapping({ "/vets" })
+	@GetMapping(value = "/vets", produces = MediaType.APPLICATION_JSON_VALUE)
 	public @ResponseBody Vets showResourcesVetList() {
 		// Here we are returning an object of type 'Vets' rather than a collection of Vet
 		// objects so it is simpler for JSon/Object mapping

@@ -123,8 +123,8 @@ class PetController {
 		}
 
 		if (result.hasErrors()) {
-			return new ModelAndView(PetPages.petFormView(owner, pet, petTypes, result,
-					Messages.forCurrentLocale(this.messageSource)));
+			return new ModelAndView(
+					PetPages.petFormView(owner, pet, petTypes, result, Messages.forCurrentLocale(this.messageSource)));
 		}
 
 		try {
@@ -136,8 +136,8 @@ class PetController {
 				throw ex;
 			}
 			result.rejectValue("name", "duplicate", "already exists");
-			return new ModelAndView(PetPages.petFormView(owner, pet, petTypes, result,
-					Messages.forCurrentLocale(this.messageSource)));
+			return new ModelAndView(
+					PetPages.petFormView(owner, pet, petTypes, result, Messages.forCurrentLocale(this.messageSource)));
 		}
 		redirectAttributes.addFlashAttribute("message", "New Pet has been Added");
 		return new ModelAndView("redirect:/owners/{ownerId}");
@@ -168,8 +168,8 @@ class PetController {
 		}
 
 		if (result.hasErrors()) {
-			return new ModelAndView(PetPages.petFormView(owner, pet, petTypes, result,
-					Messages.forCurrentLocale(this.messageSource)));
+			return new ModelAndView(
+					PetPages.petFormView(owner, pet, petTypes, result, Messages.forCurrentLocale(this.messageSource)));
 		}
 
 		try {
@@ -180,8 +180,8 @@ class PetController {
 				throw ex;
 			}
 			result.rejectValue("name", "duplicate", "already exists");
-			return new ModelAndView(PetPages.petFormView(owner, pet, petTypes, result,
-					Messages.forCurrentLocale(this.messageSource)));
+			return new ModelAndView(
+					PetPages.petFormView(owner, pet, petTypes, result, Messages.forCurrentLocale(this.messageSource)));
 		}
 		redirectAttributes.addFlashAttribute("message", "Pet details has been edited");
 		return new ModelAndView("redirect:/owners/{ownerId}");

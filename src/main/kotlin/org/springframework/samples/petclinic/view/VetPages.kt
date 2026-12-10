@@ -45,7 +45,7 @@ private fun VetListContent(
         }
         Div(attrs = { classes(PetClinicStyles.buttonRow) }) {
             A("/vets", attrs = { classes(PetClinicStyles.btnGhost) }) {
-                Text("JSON / XML API ↗")
+                Text("JSON API ↗")
             }
         }
     }

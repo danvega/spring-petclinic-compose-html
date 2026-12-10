@@ -32,7 +32,8 @@ import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 
 /**
- * Configures internationalization (i18n) and Compose HTML error page rendering for the application.
+ * Configures internationalization (i18n) and Compose HTML error page rendering for the
+ * application.
  *
  * @author Anuj Ashok Potdar
  */

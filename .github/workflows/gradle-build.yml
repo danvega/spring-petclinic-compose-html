@@ -1,31 +1,105 @@
-# This workflow will build a Java project with Gradle, and cache/restore any dependencies to improve the workflow execution time
-# For more information see: https://docs.github.com/en/actions/use-cases-and-examples/building-and-testing/building-and-testing-java-with-gradle
-
-name: Java CI with Gradle
+name: Spring Software Factory CI
 
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
-
+  verify:
+    name: Verify (Java ${{ matrix.java }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        java: [ '17' ]
+        java: [ '17', '21' ]
 
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Set up JDK ${{matrix.java}}
+
+      - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@v6.3.0
         with:
-          java-version: ${{matrix.java}}
-          distribution: 'temurin'
-          cache: gradle
+          java-version: ${{ matrix.java }}
+          distribution: temurin
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.4.1
-      - name: Build with Gradle
-        run: ./gradlew build
+
+      - name: Run formatting, lint, strict HTML tests, and coverage gates
+        run: ./gradlew check --stacktrace
+
+      - name: Upload test and coverage reports
+        if: always() && matrix.java == '21'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-reports
+          path: |
+            build/reports/tests/test
+            build/reports/jacoco/test/html
+
+  smoke-test:
+    name: Executable JAR Smoke Test
+    needs: verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Package Spring Boot executable JAR
+        run: ./gradlew bootJar -x test
+
+      - name: Start JAR and smoke-test live endpoints
+        env:
+          COMPOSE_HTML_VALIDATE_STRICTLY: 'true'
+        run: |
+          JAR=$(ls build/libs/*-SNAPSHOT.jar | grep -v plain | head -n 1)
+          echo "Launching $JAR"
+          java -jar "$JAR" --server.port=8080 > app.log 2>&1 &
+          APP_PID=$!
+          trap 'kill $APP_PID 2>/dev/null || true' EXIT
+
+          echo "Waiting for /actuator/health..."
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+              echo "App is UP!"
+              break
+            fi
+            if ! kill -0 $APP_PID 2>/dev/null; then
+              cat app.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+          curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<!doctype html>'
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'Spring PetClinic'
+          curl -fsS http://127.0.0.1:8080/owners | grep -q 'George Franklin'
+          curl -fsS http://127.0.0.1:8080/owners/6 | grep -q 'Samantha'
+          curl -fsS http://127.0.0.1:8080/vets.html | grep -q 'Helen Leary'
+          curl -fsS -H 'Accept: text/html,application/xhtml+xml,*/*;q=0.8' http://127.0.0.1:8080/vets | grep -q '"vetList"'
+
+          ERR_STATUS=$(curl -s -o error.html -w '%{http_code}' -H 'Accept: text/html' http://127.0.0.1:8080/oups)
+          test "$ERR_STATUS" -eq 500
+          grep -q 'Something happened...' error.html
+          ! grep -q 'Whitelabel Error Page' error.html
+          echo "All smoke tests passed!"
