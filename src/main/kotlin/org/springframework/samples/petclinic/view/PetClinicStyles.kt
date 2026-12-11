@@ -54,16 +54,12 @@ object PetClinicStyles : StyleSheet(usePrefix = false) {
         color(ink)
     }
     val brandMark by style {
-        width(36.px)
-        height(36.px)
+        width(38.px)
+        height(38.px)
         borderRadius(11.px)
-        background("linear-gradient(135deg, #257a5e, #18513e)")
-        color(Color("#ffffff"))
-        display(DisplayStyle.Flex)
-        alignItems(AlignItems.Center)
-        justifyContent(JustifyContent.Center)
-        font("400 22px/1 $display")
-        property("box-shadow", "0 6px 14px rgba(31, 107, 82, 0.24)")
+        display(DisplayStyle.Block)
+        property("flex-shrink", "0")
+        property("box-shadow", "0 6px 14px rgba(24, 78, 59, 0.22)")
     }
     val brandText by style {
         display(DisplayStyle.Flex)

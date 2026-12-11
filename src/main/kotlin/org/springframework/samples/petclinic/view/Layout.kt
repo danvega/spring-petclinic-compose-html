@@ -23,8 +23,8 @@ fun PetClinicDocument(
             })
             Link(attrs = {
                 attr("rel", "icon")
-                attr("type", "image/png")
-                attr("href", "/resources/images/favicon.png")
+                attr("type", "image/svg+xml")
+                attr("href", "/resources/images/petclinic-mark.svg")
             })
             Link(attrs = {
                 attr("rel", "preconnect")
@@ -60,9 +60,11 @@ private fun TopBar(activeNav: NavSection, messages: Messages) {
     Header(attrs = { classes(PetClinicStyles.topbar) }) {
         Div(attrs = { classes(PetClinicStyles.topbarInner) }) {
             A("/", attrs = { classes(PetClinicStyles.brand) }) {
-                Span(attrs = { classes(PetClinicStyles.brandMark); attr("aria-hidden", "true") }) {
-                    Text("P")
-                }
+                Img(
+                    src = "/resources/images/petclinic-mark.svg",
+                    alt = "",
+                    attrs = { classes(PetClinicStyles.brandMark); attr("aria-hidden", "true") },
+                )
                 Div(attrs = { classes(PetClinicStyles.brandText) }) {
                     Span(attrs = { classes(PetClinicStyles.brandTitle) }) { Text("Spring PetClinic") }
                     Span(attrs = { classes(PetClinicStyles.brandTag) }) { Text("Veterinary Care Studio") }
