@@ -6,7 +6,9 @@ A modernized rewrite of [Spring PetClinic](https://github.com/spring-projects/sp
 
 Inspired by Sébastien Deleuze's Spring blog post: [Fullstack rendering with Spring and Compose HTML](https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html) and [sdeleuze/spring-compose-html](https://github.com/sdeleuze/spring-compose-html).
 
-![Spring PetClinic Compose HTML Home Page](assets/home-screenshot.png)
+![Spring PetClinic home page with owner search, live clinic totals and the five most recently registered owners](assets/home-screenshot.png)
+
+[Owner directory](assets/owners.png) · [Pets and visits](assets/pets-and-visits.png) · [Veterinarians](assets/veterinarians.png) · [Mobile home page](assets/mobile.png)
 
 ## Why This Exists
 
@@ -34,12 +36,12 @@ public ModelAndView showOwner(@PathVariable("ownerId") int ownerId, Model model)
 - **Zero Thymeleaf / Zero WebJars:** No runtime template parsing, no expression language evaluation, and no Bootstrap or FontAwesome dependencies.
 - **Typed CSS Design System:** All styling is authored in Kotlin via Compose HTML's `StyleSheet` (`PetClinicStyles.kt`) with responsive layouts, warm botanical palette, and clean typography.
 - **Full PetClinic Feature Parity:**
-  - Live clinic stats & inline owner search on the home page
+  - Live clinic totals, owner search and quick access to the five newest owners
   - Searchable, paginated Owners directory with avatar badges and pet pills
   - Owner detail profiles with Pet cards and visit histories
   - Create/Edit Owner, Create/Edit Pet, and Book Visit flows with Bean Validation & inline error messages
   - Paginated Veterinarians directory + `/vets` JSON/XML API
-  - Full Spring `MessageSource` i18n support with a live footer language switcher (`EN`, `ES`, `DE`, `PT`, `JA`, `KO`)
+  - Spring `MessageSource` translations with a header menu for all ten supported languages
   - Custom Compose HTML error page wired via Spring Boot's `ErrorViewResolver`
 - **Fast Hot Reload:** Spring Boot DevTools restarts the app in sub-second time when Kotlin views or Java controllers change.
 
@@ -57,7 +59,7 @@ src/main/
         ├── PetClinicStyles.kt         # Typed Compose HTML StyleSheet
         ├── Layout.kt                  # Shared HTML shell, navbar, breadcrumbs, pagination, footer
         ├── Messages.kt                # Spring MessageSource + BindingResult error bridge
-        ├── WelcomePage.kt             # Home hero, stats strip, feature cards
+        ├── WelcomePage.kt             # Owner search, clinic totals, recent owners
         ├── OwnerPages.kt              # Find owners, owners list, owner profile, owner form
         ├── PetPages.kt                # Pet form and visit booking form
         ├── VetPages.kt                # Veterinarians directory
@@ -79,6 +81,16 @@ For hot reload while editing views or controllers, run continuous compilation in
 ```bash
 ./gradlew -t classes
 ```
+
+### Check the UI by hand
+
+Start with a fresh run using the default in-memory H2 database. Restarting the app resets the sample data.
+
+1. On **Home**, look for 10 owners, 13 pets and 6 veterinarians. The five newest owners appear below the search box.
+2. Search for `Davis`. Both Betty and Harold should appear. Search for `Coleman` to open Jean’s record directly.
+3. Under **Samantha**, choose **Add Visit**. Enter a description and clear the date. The form should block submission. Choose tomorrow and submit again. The visit should appear once, marked **Upcoming**.
+4. Open **Add Owner**. Enter a name and a two-digit telephone number. Submit and check that your name stays in the form and the telephone error appears beside the field.
+5. Open **Owners**, go to page 2 and switch languages using the globe. The directory should stay on page 2. Narrow the browser to phone width and open an owner from the stacked list.
 
 ## Running Tests & Quality Gates
 

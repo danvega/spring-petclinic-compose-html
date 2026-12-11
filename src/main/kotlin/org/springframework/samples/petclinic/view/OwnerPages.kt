@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.time.format.DateTimeFormatter
+import org.jetbrains.compose.web.attributes.AttrsScope
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.FormMethod
 import org.jetbrains.compose.web.attributes.autoFocus
@@ -48,7 +49,7 @@ fun ownersListView(
     } else {
         ""
     }
-    val currentPath = if (encodedLastName.isNotBlank()) "/owners?$encodedLastName" else "/owners"
+    val currentPath = "/owners?page=$currentPage" + if (encodedLastName.isNotBlank()) "&$encodedLastName" else ""
     PetClinicDocument(
         title = messages["owners"],
         activeNav = NavSection.OWNERS,
@@ -128,11 +129,9 @@ private fun FindOwnersContent(owner: Owner, result: BindingResult?, messages: Me
                             placeholder("e.g. Franklin, Davis, Coleman...")
                             autoFocus()
                             classes(PetClinicStyles.inputControl)
-                            if (errors.isNotEmpty()) classes(PetClinicStyles.inputInvalid)
+                            fieldValidation("lastName", errors)
                         }
-                        errors.forEach { err ->
-                            P(attrs = { classes(PetClinicStyles.fieldError) }) { Text(err) }
-                        }
+                        FieldErrors("lastName", errors)
                     }
 
                     Div(attrs = { classes(PetClinicStyles.formFooter) }) {
@@ -166,7 +165,6 @@ private fun OwnersListContent(
 
     Div(attrs = { classes(PetClinicStyles.pageHeader) }) {
         Div {
-            P(attrs = { classes(PetClinicStyles.eyebrow) }) { Text("Client Directory") }
             H1(attrs = { classes(PetClinicStyles.pageTitle) }) { Text(messages["owners"]) }
             if (lastName.isNotBlank()) {
                 P(attrs = { classes(PetClinicStyles.pageSubtitle) }) {
@@ -174,84 +172,11 @@ private fun OwnersListContent(
                 }
             }
         }
-        A("/owners/new", attrs = { classes(PetClinicStyles.btnPrimary) }) {
-            Text("+ ${messages["addOwner"]}")
-        }
+        OwnerSearch(lastName, messages)
     }
 
     Section(attrs = { classes(PetClinicStyles.card) }) {
-        Div(attrs = { classes(PetClinicStyles.toolbar) }) {
-            Form("/owners", attrs = {
-                classes(PetClinicStyles.inlineSearchForm)
-                method(FormMethod.Get)
-            }) {
-                TextInput(lastName) {
-                    name("lastName")
-                    classes(PetClinicStyles.inputControl)
-                    placeholder("${messages["findOwner"]} (${messages["lastName"]})...")
-                    attr("aria-label", messages["lastName"])
-                }
-                Button(attrs = {
-                    classes(PetClinicStyles.btnSecondary)
-                    type(ButtonType.Submit)
-                }) {
-                    Text(messages["findOwner"])
-                }
-            }
-            Span(attrs = { classes(PetClinicStyles.pill, PetClinicStyles.pillPrimary) }) {
-                Text("$totalItems ${messages["owners"]}")
-            }
-        }
-
-        Div(attrs = { classes(PetClinicStyles.tableWrap) }) {
-            Table(attrs = { id("owners"); classes(PetClinicStyles.dataTable) }) {
-                Thead {
-                    Tr {
-                        Th { Text(messages["name"]) }
-                        Th { Text(messages["address"]) }
-                        Th { Text(messages["city"]) }
-                        Th { Text(messages["telephone"]) }
-                        Th { Text(messages["pets"]) }
-                    }
-                }
-                Tbody {
-                    owners.forEach { owner ->
-                        val fullName = listOfNotNull(owner.firstName, owner.lastName).joinToString(" ")
-                        Tr {
-                            Td {
-                                Div(attrs = { classes(PetClinicStyles.ownerCell) }) {
-                                    Span(attrs = { classes(PetClinicStyles.avatar); attr("aria-hidden", "true") }) {
-                                        Text(initials(owner.firstName, owner.lastName))
-                                    }
-                                    A("/owners/${owner.id}", attrs = { classes(PetClinicStyles.ownerLink) }) {
-                                        Text(fullName)
-                                    }
-                                }
-                            }
-                            Td { Text(owner.address ?: "") }
-                            Td { Text(owner.city ?: "") }
-                            Td(attrs = { classes(PetClinicStyles.tabular) }) { Text(owner.telephone ?: "") }
-                            Td {
-                                Div(attrs = { classes(PetClinicStyles.pillList) }) {
-                                    if (owner.pets.isEmpty()) {
-                                        Span(attrs = { classes(PetClinicStyles.pill, PetClinicStyles.pillMuted) }) {
-                                            Text(messages["none"])
-                                        }
-                                    } else {
-                                        owner.pets.forEach { pet ->
-                                            Span(attrs = { classes(PetClinicStyles.pill) }) {
-                                                Text("${petEmoji(pet.type?.name)} ${pet.name ?: ""}")
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
+        OwnerTable(owners, messages)
         PaginationControls(
             basePath = "/owners",
             currentPage = currentPage,
@@ -260,6 +185,85 @@ private fun OwnersListContent(
             messages = messages,
             extraQuery = extraQuery,
         )
+    }
+}
+
+@Composable
+internal fun OwnerSearch(lastName: String, messages: Messages) {
+    Form("/owners", attrs = {
+        classes(PetClinicStyles.search)
+        method(FormMethod.Get)
+        attr("role", "search")
+    }) {
+        IconView(Icon.SEARCH)
+        SearchInput(lastName) {
+            name("lastName")
+            attr("aria-label", messages["lastName"])
+            classes(PetClinicStyles.searchInput)
+            placeholder(messages["searchPlaceholder"])
+        }
+        Button(attrs = {
+            classes(PetClinicStyles.btnPrimary)
+            type(ButtonType.Submit)
+            attr("aria-label", messages["findOwner"])
+        }) {
+            IconView(Icon.SEARCH)
+            Span { Text(messages["findOwner"]) }
+        }
+    }
+}
+
+@Composable
+internal fun OwnerTable(owners: List<Owner>, messages: Messages, compact: Boolean = false) {
+    Div(attrs = { classes(PetClinicStyles.tableWrap) }) {
+        Table(attrs = { id("owners"); classes(PetClinicStyles.dataTable) }) {
+            Thead {
+                Tr {
+                    Th { Text(messages["owner"]) }
+                    Th { Text(messages["pets"]) }
+                    if (!compact) Th { Text(messages["address"]) }
+                    Th { Text(messages["city"]) }
+                    Th { Text(messages["telephone"]) }
+                }
+            }
+            Tbody {
+                owners.forEach { owner ->
+                    Tr {
+                        Td {
+                            A("/owners/${owner.id}", attrs = { classes(PetClinicStyles.ownerLink) }) {
+                                Span(attrs = { classes(PetClinicStyles.avatar); attr("aria-hidden", "true") }) {
+                                    Text(initials(owner.firstName, owner.lastName))
+                                }
+                                Text(listOfNotNull(owner.firstName, owner.lastName).joinToString(" "))
+                                IconView(Icon.BACK)
+                            }
+                        }
+                        Td {
+                            owner.pets.forEach { pet ->
+                                Span(attrs = { classes(PetClinicStyles.pill) }) {
+                                    IconView(petIcon(pet.type?.name))
+                                    Text(pet.name.orEmpty())
+                                }
+                            }
+                            if (owner.pets.isEmpty()) Text(messages["none"])
+                        }
+                        if (!compact) Td { Text(owner.address.orEmpty()) }
+                        Td { Text(owner.city.orEmpty()) }
+                        Td { Text(formatPhone(owner.telephone)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Show 10-digit numbers as (608) 555-1023, anything else as typed. */
+private fun formatPhone(telephone: String?): String {
+    val phone = telephone.orEmpty()
+    return if (phone.length == 10 && phone.all(Char::isDigit)) {
+        "(${phone.substring(0, 3)}) ${phone.substring(3, 6)}-${phone.substring(6)}"
+    } else {
+        phone
     }
 }
 
@@ -319,7 +323,7 @@ private fun OwnerDetailsContent(
             }
             Div(attrs = { classes(PetClinicStyles.infoItem) }) {
                 DTerm { Text(messages["telephone"]) }
-                DDescription(attrs = { classes(PetClinicStyles.tabular) }) { Text(owner.telephone ?: "—") }
+                DDescription(attrs = { classes(PetClinicStyles.tabular) }) { A("tel:${owner.telephone.orEmpty()}") { Text(formatPhone(owner.telephone)) } }
             }
         }
     }
@@ -340,7 +344,7 @@ private fun OwnerDetailsContent(
         Section(attrs = { classes(PetClinicStyles.card) }) {
             Div(attrs = { classes(PetClinicStyles.cardBody) }) {
                 P(attrs = { classes(PetClinicStyles.emptyNote) }) {
-                    Text("No pets registered for $fullName yet.")
+                    Text(messages["noPets"])
                 }
             }
         }
@@ -359,29 +363,20 @@ private fun PetCard(owner: Owner, pet: Pet, messages: Messages) {
     val birthDateStr = pet.birthDate?.format(DATE_FMT) ?: "—"
     Article(attrs = { classes(PetClinicStyles.petCard) }) {
         Header(attrs = { classes(PetClinicStyles.petCardHeader) }) {
-            Div(attrs = { classes(PetClinicStyles.petMeta) }) {
-                Span(attrs = { classes(PetClinicStyles.petEmoji); attr("aria-hidden", "true") }) {
-                    Text(petEmoji(typeName))
-                }
-                Div {
-                    H3(attrs = { classes(PetClinicStyles.petName) }) { Text(pet.name ?: "") }
-                    P(attrs = { classes(PetClinicStyles.petSub, PetClinicStyles.tabular) }) {
-                        Text("${messages["birthDate"]}: $birthDateStr")
-                    }
-                }
-            }
-            if (typeName.isNotBlank()) {
-                Span(attrs = { classes(PetClinicStyles.pill, PetClinicStyles.pillWarm) }) {
-                    Text(typeName)
-                }
+            IconView(petIcon(typeName))
+            H3(attrs = { classes(PetClinicStyles.petName) }) { Text(pet.name.orEmpty()) }
+            Span { Text(typeName) }
+            P(attrs = { classes(PetClinicStyles.petSub) }) {
+                Text("${messages["birthDate"]}: $birthDateStr")
             }
         }
 
         Div(attrs = { classes(PetClinicStyles.petCardBody) }) {
-            val visits = pet.visits.filter { !it.isNew }
+            val visits = pet.visits.filter { !it.isNew }.sortedByDescending { it.date }
+            val today = java.time.LocalDate.now()
             if (visits.isEmpty()) {
                 P(attrs = { classes(PetClinicStyles.emptyNote) }) {
-                    Text("No visits recorded yet.")
+                    Text(messages["noVisits"])
                 }
             } else {
                 Ul(attrs = { classes(PetClinicStyles.visitList) }) {
@@ -389,6 +384,10 @@ private fun PetCard(owner: Owner, pet: Pet, messages: Messages) {
                         Li(attrs = { classes(PetClinicStyles.visitItem) }) {
                             Span(attrs = { classes(PetClinicStyles.visitDate) }) {
                                 Text(visit.date?.format(DATE_FMT) ?: "")
+                                if (visit.date?.isAfter(today) == true) {
+                                    Text(" ")
+                                    Span(attrs = { classes(PetClinicStyles.pill) }) { Text(messages["upcoming"]) }
+                                }
                             }
                             Span(attrs = { classes(PetClinicStyles.visitDesc) }) {
                                 Text(visit.description ?: "")
@@ -401,10 +400,12 @@ private fun PetCard(owner: Owner, pet: Pet, messages: Messages) {
 
         Footer(attrs = { classes(PetClinicStyles.petCardFooter) }) {
             A("/owners/${owner.id}/pets/${pet.id}/edit", attrs = { classes(PetClinicStyles.btnGhost) }) {
+                IconView(Icon.EDIT)
                 Text(messages["editPet"])
             }
             A("/owners/${owner.id}/pets/${pet.id}/visits/new", attrs = { classes(PetClinicStyles.btnSoft) }) {
-                Text("+ ${messages["addVisit"]}")
+                IconView(Icon.CALENDAR)
+                Text(messages["addVisit"])
             }
         }
     }
@@ -534,16 +535,32 @@ internal fun FormTextField(
             id(fieldName)
             name(fieldName)
             classes(PetClinicStyles.inputControl)
-            if (errors.isNotEmpty()) classes(PetClinicStyles.inputInvalid)
+            fieldValidation(fieldName, errors, hint)
             if (placeholderText.isNotBlank()) placeholder(placeholderText)
             if (autoFocusField) autoFocus()
         }
-        if (errors.isNotEmpty()) {
-            errors.forEach { err ->
-                P(attrs = { classes(PetClinicStyles.fieldError) }) { Text(err) }
-            }
-        } else if (!hint.isNullOrBlank()) {
-            P(attrs = { classes(PetClinicStyles.fieldHint) }) { Text(hint) }
+        FieldErrors(fieldName, errors)
+        if (errors.isEmpty() && !hint.isNullOrBlank()) {
+            P(attrs = { id("$fieldName-hint"); classes(PetClinicStyles.fieldHint) }) { Text(hint) }
+        }
+    }
+}
+
+internal fun AttrsScope<*>.fieldValidation(field: String, errors: List<String>, hint: String? = null) {
+    if (errors.isNotEmpty()) {
+        classes(PetClinicStyles.inputInvalid)
+        attr("aria-invalid", "true")
+        attr("aria-describedby", "$field-error")
+    } else if (!hint.isNullOrBlank()) {
+        attr("aria-describedby", "$field-hint")
+    }
+}
+
+@Composable
+internal fun FieldErrors(field: String, errors: List<String>) {
+    if (errors.isNotEmpty()) {
+        P(attrs = { id("$field-error"); classes(PetClinicStyles.fieldError) }) {
+            Text(errors.joinToString(" "))
         }
     }
 }

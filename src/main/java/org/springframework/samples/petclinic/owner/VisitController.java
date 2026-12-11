@@ -108,8 +108,13 @@ class VisitController {
 	public ModelAndView processNewVisitForm(@ModelAttribute("owner") Owner owner, @ModelAttribute("pet") Pet pet,
 			@PathVariable int petId, @Valid Visit visit, BindingResult result,
 			@ModelAttribute("minVisitDate") LocalDate minVisitDate, RedirectAttributes redirectAttributes) {
-		if (visit.getDate() != null && !visit.getDate().isAfter(LocalDate.now())) {
-			result.rejectValue("date", "typeMismatch.visitDate");
+		if (!result.hasFieldErrors("date")) {
+			if (visit.getDate() == null) {
+				result.rejectValue("date", "required");
+			}
+			else if (visit.getDate().isBefore(minVisitDate)) {
+				result.rejectValue("date", "typeMismatch.visitDate");
+			}
 		}
 
 		if (result.hasErrors()) {

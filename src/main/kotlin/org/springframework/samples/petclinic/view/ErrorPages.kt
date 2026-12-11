@@ -36,7 +36,7 @@ private fun ErrorContent(status: Int, message: String?, messages: Messages) {
         }
         Div {
             Img(
-                src = "/resources/images/pets.png",
+                src = "/resources/images/clinic-pets.webp",
                 alt = "Spring PetClinic pets",
                 attrs = { classes(PetClinicStyles.errorImage) },
             )

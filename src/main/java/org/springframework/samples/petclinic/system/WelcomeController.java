@@ -48,13 +48,14 @@ class WelcomeController {
 
 	@GetMapping("/")
 	public View welcome() {
+		List<Owner> recentOwners = List.of();
 		long ownerCount = 0;
 		long petCount = 0;
 		OwnerRepository ownerRepository = this.ownerRepositoryProvider.getIfAvailable();
 		if (ownerRepository != null) {
-			List<Owner> owners = ownerRepository.findAll();
-			ownerCount = owners.size();
-			petCount = owners.stream().mapToLong(owner -> owner.getPets().size()).sum();
+			recentOwners = ownerRepository.findTop5ByOrderByIdDesc();
+			ownerCount = ownerRepository.count();
+			petCount = ownerRepository.countPets();
 		}
 		long vetCount = 0;
 		VetRepository vetRepository = this.vetRepositoryProvider.getIfAvailable();
@@ -62,7 +63,7 @@ class WelcomeController {
 			vetCount = vetRepository.findAll().size();
 		}
 		ClinicStats stats = new ClinicStats(ownerCount, petCount, vetCount);
-		return WelcomePage.welcomeView(stats, Messages.forCurrentLocale(this.messageSource));
+		return WelcomePage.welcomeView(stats, recentOwners, Messages.forCurrentLocale(this.messageSource));
 	}
 
 }

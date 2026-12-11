@@ -62,9 +62,12 @@ class ComposeHtmlEndToEndTests {
 			.andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
 			.andExpect(content().string(containsString("<!doctype html>")))
 			.andExpect(content().string(containsString("Spring PetClinic")))
-			.andExpect(content().string(containsString("10")))
-			.andExpect(content().string(containsString("13")))
-			.andExpect(content().string(containsString("6")))
+			.andExpect(content().string(containsString("<b>10</b> Owners")))
+			.andExpect(content().string(containsString("Carlos Estaban")))
+			.andExpect(content().string(containsString("Jean Coleman")))
+			.andExpect(content().string(not(containsString("George Franklin"))))
+			.andExpect(content().string(containsString("<b>13</b> Pets")))
+			.andExpect(content().string(containsString("<b>6</b> Veterinarians")))
 			.andExpect(content().string(not(containsString("th:text"))))
 			.andExpect(content().string(not(containsString("xmlns:th"))));
 	}
@@ -87,6 +90,11 @@ class ComposeHtmlEndToEndTests {
 		String ownerUrl = createOwnerResult.getResponse().getRedirectedUrl();
 		assertThat(ownerUrl).isNotNull().startsWith("/owners/");
 		int ownerId = Integer.parseInt(ownerUrl.substring("/owners/".length()));
+
+		mockMvc.perform(get("/").session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("href=\"" + ownerUrl + "\"")))
+			.andExpect(content().string(containsString("Ada Lovelace")));
 
 		// 2. View owner profile and verify details
 		mockMvc.perform(get(ownerUrl).session(session))

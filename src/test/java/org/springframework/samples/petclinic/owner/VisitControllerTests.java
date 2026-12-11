@@ -99,6 +99,18 @@ class VisitControllerTests {
 	}
 
 	@Test
+	void blankDateRedisplaysVisitFormWithDescription() throws Exception {
+		mockMvc
+			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID).param("date", "")
+				.param("description", "Annual checkup"))
+			.andExpect(status().isOk())
+			.andExpect(model().attributeHasFieldErrorCode("visit", "date", "required"))
+			.andExpect(content().string(containsString("aria-describedby=\"date-error\"")))
+			.andExpect(content().string(containsString("id=\"date-error\"")))
+			.andExpect(content().string(containsString("value=\"Annual checkup\"")));
+	}
+
+	@Test
 	void processNewVisitFormHasErrorsWhenVisitDateIsNotInFuture() throws Exception {
 		mockMvc
 			.perform(post("/owners/{ownerId}/pets/{petId}/visits/new", TEST_OWNER_ID, TEST_PET_ID)

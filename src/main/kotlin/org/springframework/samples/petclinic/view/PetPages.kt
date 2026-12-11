@@ -32,7 +32,7 @@ fun petFormView(
     messages: Messages,
 ): View = composeDocument(key = "pet-form-page") {
     val isNew = pet.isNew
-    val heading = if (isNew) "${messages["new"]}${messages["pet"]}" else messages["editPet"]
+    val heading = if (isNew) messages["addNewPet"] else messages["editPet"]
     val path = if (isNew) "/owners/${owner.id}/pets/new" else "/owners/${owner.id}/pets/${pet.id}/edit"
     PetClinicDocument(
         title = heading,
@@ -52,7 +52,7 @@ fun visitFormView(
     result: BindingResult?,
     messages: Messages,
 ): View = composeDocument(key = "visit-form-page") {
-    val heading = "${messages["new"]}Visit"
+    val heading = messages["addVisit"]
     PetClinicDocument(
         title = heading,
         activeNav = NavSection.OWNERS,
@@ -73,8 +73,7 @@ private fun PetFormContent(
 ) {
     val isNew = pet.isNew
     val ownerFullName = listOfNotNull(owner.firstName, owner.lastName).joinToString(" ")
-    val heading = if (isNew) "${messages["new"]}${messages["pet"]}" else messages["editPet"]
-    val submitLabel = if (isNew) messages["addNewPet"] else messages["editPet"]
+    val heading = if (isNew) messages["addNewPet"] else messages["editPet"]
 
     Div(attrs = { classes(PetClinicStyles.formCard) }) {
         Breadcrumbs(
@@ -135,11 +134,9 @@ private fun PetFormContent(
                                 id("birthDate")
                                 name("birthDate")
                                 classes(PetClinicStyles.inputControl)
-                                if (birthErrors.isNotEmpty()) classes(PetClinicStyles.inputInvalid)
+                                fieldValidation("birthDate", birthErrors)
                             }
-                            birthErrors.forEach { err ->
-                                P(attrs = { classes(PetClinicStyles.fieldError) }) { Text(err) }
-                            }
+                            FieldErrors("birthDate", birthErrors)
                         }
 
                         // Pet Type select field
@@ -152,7 +149,7 @@ private fun PetFormContent(
                                 id("type")
                                 name("type")
                                 classes(PetClinicStyles.inputControl)
-                                if (typeErrors.isNotEmpty()) classes(PetClinicStyles.inputInvalid)
+                                fieldValidation("type", typeErrors)
                             }) {
                                 types.forEach { petType ->
                                     val typeName = petType.name ?: ""
@@ -166,9 +163,7 @@ private fun PetFormContent(
                                     }
                                 }
                             }
-                            typeErrors.forEach { err ->
-                                P(attrs = { classes(PetClinicStyles.fieldError) }) { Text(err) }
-                            }
+                            FieldErrors("type", typeErrors)
                         }
                     }
 
@@ -180,7 +175,7 @@ private fun PetFormContent(
                             classes(PetClinicStyles.btnPrimary)
                             type(ButtonType.Submit)
                         }) {
-                            Text(submitLabel)
+                            Text(heading)
                         }
                     }
                 }
@@ -213,7 +208,7 @@ private fun VisitFormContent(
             Div {
                 P(attrs = { classes(PetClinicStyles.eyebrow) }) { Text(messages["pet"]) }
                 H1(attrs = { classes(PetClinicStyles.pageTitle) }) {
-                    Text("${messages["new"]}Visit")
+                    Text(messages["addVisit"])
                 }
             }
         }
@@ -258,13 +253,12 @@ private fun VisitFormContent(
                             DateInput(visit.date?.format(ISO_DATE) ?: "") {
                                 id("date")
                                 name("date")
+                                attr("required", "")
                                 attr("min", minVisitDate.format(ISO_DATE))
                                 classes(PetClinicStyles.inputControl)
-                                if (dateErrors.isNotEmpty()) classes(PetClinicStyles.inputInvalid)
+                                fieldValidation("date", dateErrors)
                             }
-                            dateErrors.forEach { err ->
-                                P(attrs = { classes(PetClinicStyles.fieldError) }) { Text(err) }
-                            }
+                            FieldErrors("date", dateErrors)
                         }
 
                         FormTextField(
@@ -300,7 +294,7 @@ private fun VisitFormContent(
                 Div(attrs = { classes(PetClinicStyles.cardBody) }) {
                     if (previousVisits.isEmpty()) {
                         P(attrs = { classes(PetClinicStyles.emptyNote) }) {
-                            Text("No previous visits on file.")
+                            Text(messages["noVisits"])
                         }
                     } else {
                         Ul(attrs = { classes(PetClinicStyles.visitList) }) {
